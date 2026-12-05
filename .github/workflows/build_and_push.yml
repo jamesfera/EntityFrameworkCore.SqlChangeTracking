@@ -34,11 +34,10 @@ jobs:
           setversion -r ${{env.GitVersion_FullSemVer}}
           dotnet build --configuration Release
 
-      # - name: Test with dotnet
-      #   run: |
-      #     cd ./EntityFrameworkCore.SqlChangeTracking.Tests/
-      #     dotnet add package coverlet.msbuild
-      #     dotnet test --configuration Release /p:CollectCoverage=true /p:CoverletOutputFormat=lcov --no-build
+      # Against SQL Server in a container (Testcontainers), which the runner's Docker hosts. A failure stops the
+      # package from being published.
+      - name: Test with dotnet
+        run: dotnet test --project EntityFrameworkCore.SqlChangeTracking.SyncEngine.Tests --configuration Release --no-build
 
       # - name: Publish coverage report to coveralls.io
       #   uses: coverallsapp/github-action@v1.0.1
