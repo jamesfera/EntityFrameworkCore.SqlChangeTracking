@@ -200,19 +200,15 @@ namespace EntityFrameworkCore.SqlChangeTracking.SyncEngine.Utils
         /// {3} - schema name.
         /// </summary>
         private const string SQL_FORMAT_INSTALL_SEVICE_BROKER_NOTIFICATION = @"
-                -- Setup Service Broker
-                IF EXISTS (SELECT * FROM sys.databases 
-                                    WHERE name = '{0}' AND (is_broker_enabled = 0 OR is_trustworthy_on = 0)) 
+                -- Setup Service Broker. The queue, service and trigger are all in this database and there's no
+                -- activation procedure, so Service Broker is all it needs: not TRUSTWORTHY, and not sa owning
+                -- the database. Enabling the broker needs ALTER on the database (db_owner has it), and only
+                -- when it's off, e.g. after a restore. ROLLBACK IMMEDIATE ends the sessions that would block
+                -- it, without taking the database to SINGLE_USER (which a failure could leave it in).
+                IF EXISTS (SELECT * FROM sys.databases
+                                    WHERE name = '{0}' AND is_broker_enabled = 0)
                 BEGIN
-
-                    ALTER DATABASE [{0}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE
-                    ALTER DATABASE [{0}] SET ENABLE_BROKER; 
-                    ALTER DATABASE [{0}] SET MULTI_USER WITH ROLLBACK IMMEDIATE
-
-                    -- FOR SQL Express
-                    ALTER AUTHORIZATION ON DATABASE::[{0}] TO [sa]
-                    ALTER DATABASE [{0}] SET TRUSTWORTHY ON;
-
+                    ALTER DATABASE [{0}] SET ENABLE_BROKER WITH ROLLBACK IMMEDIATE;
                 END
 
                 -- Create a queue which will hold the tracked information 
