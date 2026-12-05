@@ -119,13 +119,23 @@ namespace EntityFrameworkCore.SqlChangeTracking.Migrations
                     .Append("autoCleanUp: ")
                     .Append(Code.Literal(operation.AutoCleanup));
 
+                if (operation.Idempotent)
+                {
+                    builder
+                        .AppendLine(",")
+                        .Append("idempotent: ")
+                        .Append(Code.Literal(operation.Idempotent));
+                }
+
                 builder.Append(")");
             }
         }
 
         void Generate(DisableChangeTrackingForDatabaseOperation operation, IndentedStringBuilder builder)
         {
-            builder.Append($".{nameof(MigrationBuilderExtensions.DisableChangeTrackingForDatabase)}()");
+            builder.Append(operation.Idempotent
+                ? $".{nameof(MigrationBuilderExtensions.DisableChangeTrackingForDatabase)}(idempotent: true)"
+                : $".{nameof(MigrationBuilderExtensions.DisableChangeTrackingForDatabase)}()");
         }
 
         void Generate(SnapshotIsolationOperation operation, IndentedStringBuilder builder)

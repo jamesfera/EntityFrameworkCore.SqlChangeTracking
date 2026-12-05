@@ -21,16 +21,18 @@ namespace EntityFrameworkCore.SqlChangeTracking
             return migrationBuilder;
         }
 
-        public static MigrationBuilder EnableChangeTrackingForDatabase(this MigrationBuilder migrationBuilder, int changeRetentionDays = 7, bool autoCleanUp = true)
+        /// <param name="idempotent">When true, change tracking is only enabled if it is not already enabled for the database.</param>
+        public static MigrationBuilder EnableChangeTrackingForDatabase(this MigrationBuilder migrationBuilder, int changeRetentionDays = 7, bool autoCleanUp = true, bool idempotent = false)
         {
-            migrationBuilder.Operations.Add(new EnableChangeTrackingForDatabaseOperation(changeRetentionDays, autoCleanUp));
+            migrationBuilder.Operations.Add(new EnableChangeTrackingForDatabaseOperation(changeRetentionDays, autoCleanUp, idempotent));
 
             return migrationBuilder;
         }
 
-        public static MigrationBuilder DisableChangeTrackingForDatabase(this MigrationBuilder migrationBuilder)
+        /// <param name="idempotent">When true, change tracking is only disabled if it is currently enabled for the database.</param>
+        public static MigrationBuilder DisableChangeTrackingForDatabase(this MigrationBuilder migrationBuilder, bool idempotent = false)
         {
-            migrationBuilder.Operations.Add(new DisableChangeTrackingForDatabaseOperation());
+            migrationBuilder.Operations.Add(new DisableChangeTrackingForDatabaseOperation(idempotent));
 
             return migrationBuilder;
         }
