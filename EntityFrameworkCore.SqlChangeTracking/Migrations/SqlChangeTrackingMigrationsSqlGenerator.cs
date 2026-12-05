@@ -20,6 +20,9 @@ namespace EntityFrameworkCore.SqlChangeTracking.Migrations
 
             var autoCleanUp = operation.AutoCleanup ? "ON" : "OFF";
 
+            if (operation.Idempotent)
+                AppendDatabaseChangeTrackingExistsCheck(builder, exists: false);
+
             builder
                 .Append("ALTER DATABASE ")
                 .Append(sqlHelper.DelimitIdentifier(Dependencies.CurrentContext.Context.Database.GetDbConnection().Database))
@@ -44,6 +47,9 @@ namespace EntityFrameworkCore.SqlChangeTracking.Migrations
         void Generate(DisableChangeTrackingForDatabaseOperation operation, IModel model, MigrationCommandListBuilder builder)
         {
             var sqlHelper = Dependencies.SqlGenerationHelper;
+
+            if (operation.Idempotent)
+                AppendDatabaseChangeTrackingExistsCheck(builder, exists: true);
 
             builder
                 .Append("ALTER DATABASE ")
@@ -91,6 +97,18 @@ namespace EntityFrameworkCore.SqlChangeTracking.Migrations
                 .Append(" DISABLE CHANGE_TRACKING")
                 .AppendLine(sqlHelper.StatementTerminator)
                 .EndCommand();
+        }
+
+        /// <summary>
+        /// Appends an IF [NOT] EXISTS check against sys.change_tracking_databases so the following statement
+        /// only runs when the current database has (or doesn't have) change tracking enabled.
+        /// </summary>
+        void AppendDatabaseChangeTrackingExistsCheck(MigrationCommandListBuilder builder, bool exists)
+        {
+            builder
+                .Append(exists ? "IF EXISTS" : "IF NOT EXISTS")
+                .AppendLine(" (SELECT 1 FROM sys.change_tracking_databases WHERE database_id = DB_ID())")
+                .Append("    ");
         }
 
         /// <summary>
